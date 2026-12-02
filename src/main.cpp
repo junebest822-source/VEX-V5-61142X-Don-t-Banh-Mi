@@ -3,6 +3,7 @@
 #include "pros/llemu.hpp"
 #include <cmath>
 #include <new>
+#include <string>
 // some like config stuff that will be useful trust
 pros::Controller master(pros::E_CONTROLLER_MASTER);
 pros::MotorGroup
@@ -89,16 +90,25 @@ pros::Motor intake_motor(2);    // motor for intake
  * A callback function for LLEMU's right and left button.
  * It is for changing the autonomous section
  */
-int autonomous_selector = 0;
-int selected_gain = 0; // 0: kP, 1: kI, 2: kD
+int autonomous_selector = 0; // used as PID selector rn
+int selected_gain = 0; // kp, ki, kd represented by 0, 1, 2 respectively. This is used to select which gain to change when tuning PID gains (wow thanks autocorrect)
 
 lemlib::ControllerSettings &tuning_settings(int test) {
-  return test < 2 ? lateral_controller : angular_controller;
+  if (test < 2) {
+    return lateral_controller;
+  } 
+  else {
+    return angular_controller;
+  }
 }
 
-void show_tuning_values() {
-  const auto &settings = tuning_settings(autonomous_selector);
-  const char *const gain_names[] = {"kP", "kI", "kD"};
+
+void show_tuning() {
+  std::string names[] = {"Drive +10 in", "Drive -10 in", "Turn +90 deg",
+                               "Turn -90 deg"};
+  pros::lcd::print(0, "PID test: %s", names[autonomous_selector]);
+  auto settings = tuning_settings(autonomous_selector);
+  std::string gain_names[] = {"kP", "kI", "kD"};
   pros::lcd::print(1, "%s PID: P %.2f I %.2f D %.2f",
                    autonomous_selector < 2 ? "Drive" : "Turn", settings.kP,
                    settings.kI, settings.kD);
@@ -106,19 +116,12 @@ void show_tuning_values() {
                    selected_gain == 1 ? 0.01 : 0.1);
 }
 
-void show_tuning_selection() {
-  const char *const names[] = {"Drive +10 in", "Drive -10 in", "Turn +90 deg",
-                               "Turn -90 deg"};
-  pros::lcd::print(0, "PID test: %s", names[autonomous_selector]);
-  show_tuning_values();
-}
-
 void on_right_button() {
   autonomous_selector++;
   if (autonomous_selector > 3) {
     autonomous_selector = 0;
   }
-  show_tuning_selection();
+  show_tuning();
 }
 
 void on_left_button() {
@@ -126,7 +129,7 @@ void on_left_button() {
   if (autonomous_selector < 0) {
     autonomous_selector = 3;
   }
-  show_tuning_selection();
+  show_tuning();
 }
 
 /**
@@ -142,7 +145,7 @@ void initialize() {
   pros::lcd::register_btn0_cb(on_left_button); // register left button callback
   pros::lcd::register_btn2_cb(
       on_right_button); // register right button callback
-  show_tuning_selection();
+  show_tuning();
   cascade_motor2.set_reversed(true); // reverse cascade motor 2
   cascade_motor.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
   cascade_motor2.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
@@ -175,7 +178,7 @@ void initialize() {
  * the VEX Competition Switch, following either autonomous or opcontrol. When
  * the robot is enabled, this task will exit.
  */
-void disabled() { show_tuning_selection(); }
+void disabled() { show_tuning(); }
 
 /**
  * Runs after initialize(), and before autonomous when connected to the Field
@@ -463,7 +466,7 @@ void opcontrol() {
 
     // Show that driver control is running and receiving joystick values.
     if (screen_ticks == 0) {
-      show_tuning_selection();
+      show_tuning();
       pros::lcd::set_text(3, "X: run test  Brain: select");
       pros::lcd::print(4, "Vertical sensor: %.1f deg",
                        vertical_rotation_sensor.get_position() / 100.0);
