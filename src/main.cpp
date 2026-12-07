@@ -4,6 +4,7 @@
 #include <cmath>
 #include <new>
 #include <string>
+#include <stdio.h>
 // some like config stuff that will be useful trust
 pros::Controller master(pros::E_CONTROLLER_MASTER);
 pros::MotorGroup
@@ -100,15 +101,15 @@ lemlib::ControllerSettings &tuning_settings(int test) {
   else {
     return angular_controller;
   }
-}
+} // return a controller based on the test chosen. Not used very often, as I revamped the code
 
 
-void show_tuning() {
-  std::string names[] = {"Drive +10 in", "Drive -10 in", "Turn +90 deg",
+void show_tuning() { //printing some useful info. Don't need to look into this much; it isn't the main thing
+  std::string names[4] = {"Drive +10 in", "Drive -10 in", "Turn +90 deg",
                                "Turn -90 deg"};
   pros::lcd::print(0, "PID test: %s", names[autonomous_selector]);
-  auto settings = tuning_settings(autonomous_selector);
-  std::string gain_names[] = {"kP", "kI", "kD"};
+  auto &settings = tuning_settings(autonomous_selector);
+  std::string gain_names[3] = {"kP", "kI", "kD"};
   pros::lcd::print(1, "%s PID: P %.2f I %.2f D %.2f",
                    autonomous_selector < 2 ? "Drive" : "Turn", settings.kP,
                    settings.kI, settings.kD);
@@ -203,183 +204,56 @@ void competition_initialize() {}
  * from where it left off.
  */
 
-void autonomous() {
+void autonomous() { // currently being used to test PID test
   // Reset the robot to the same physical starting position for each run.
-  constexpr int tuning_timeout_ms = 5000;
-  const int selected_test = autonomous_selector;
-  if (selected_test < 2 && lateral_controller.kP == 0 &&
-      lateral_controller.kI == 0 && lateral_controller.kD == 0) {
+  int tuning_timeout_ms = 5000;
+  if (autonomous_selector < 2 && lateral_controller.kP == 0 &&
+    lateral_controller.kI == 0 && lateral_controller.kD == 0) {
     pros::lcd::set_text(0, "Drive PID gains are zero");
     pros::lcd::set_text(1, "Set lateral kP to test");
     pros::lcd::clear_line(2);
     return;
+  } //failsafe for if the user sets all the gains to 0, which would defeat the purpose
+  if (autonomous_selector < 2) { //remake the PIDs, as they stay static after first defined (this part pmo so much)
+    chassis.lateralPID.~PID();
+    new (&chassis.lateralPID) lemlib::PID(lateral_controller.kP,
+                                          lateral_controller.kI,
+                                          lateral_controller.kD,
+                                          lateral_controller.windupRange);
+  } 
+  else {
+    chassis.angularPID.~PID();
+    new (&chassis.angularPID) lemlib::PID(angular_controller.kP,
+                                          angular_controller.kI,
+                                          angular_controller.kD,
+                                          angular_controller.windupRange);
   }
-  // LemLib stores PID gains inside the chassis. Reconstruct the selected PID
-  // only while no motion is running so the next test uses the edited values.
-  auto &settings = tuning_settings(selected_test);
-  auto &pid = selected_test < 2 ? chassis.lateralPID : chassis.angularPID;
-  pid.~PID();
-  new (&pid)
-      lemlib::PID(settings.kP, settings.kI, settings.kD, settings.windupRange);
   chassis.setPose(0, 0, 0);
-  pros::lcd::set_text(0, "PID test running");
-  const std::uint32_t start = pros::millis();
-  switch (selected_test) {
-  case 0:
+  pros::lcd::set_text(0, "PID test started");
+  int start = pros::millis(); //reset stuff before doing PID test
+  if(autonomous_selector == 0) {
     chassis.moveToPoint(0, 10, tuning_timeout_ms);
-    break;
-  case 1:
-    chassis.moveToPoint(0, -10, tuning_timeout_ms, {.forwards = false});
-    break;
-  case 2:
-    chassis.turnToHeading(90, tuning_timeout_ms);
-    break;
-  case 3:
-    chassis.turnToHeading(-90, tuning_timeout_ms);
-    break;
   }
-  // waitUntilDone() synchronizes with the asynchronous motion. A separate
-  // display task provides live readings without changing PID during a motion.
-  pros::Task display_task([selected_test, start]() {
-    const double target = selected_test == 0   ? 10
-                          : selected_test == 1 ? -10
-                          : selected_test == 2 ? 90
-                                               : -90;
-    while (true) {
-      const lemlib::Pose pose = chassis.getPose();
-      double error = target - (selected_test < 2 ? pose.y : pose.theta);
-      if (selected_test >= 2)
-        error = std::remainder(error, 360.0);
-      pros::lcd::print(3, "Target %.1f Err %.2f", target, error);
-      pros::lcd::print(4, "X %.2f Y %.2f", pose.x, pose.y);
-      pros::lcd::print(5, "Heading %.1f T %.1fs", pose.theta,
-                       (pros::millis() - start) / 1000.0);
-      pros::delay(100);
-    }
-  });
+  else if(autonomous_selector == 1) {
+    chassis.moveToPoint(0, -10, tuning_timeout_ms, {.forwards = false});
+  }
+  else if(autonomous_selector == 2) {
+    chassis.turnToHeading(90, tuning_timeout_ms);
+  }
+  else if(autonomous_selector == 3) {
+    chassis.turnToHeading(-90, tuning_timeout_ms);
+  } //move
   chassis.waitUntilDone();
-  display_task.remove();
   const lemlib::Pose result = chassis.getPose();
   pros::lcd::set_text(0, pros::millis() - start >= tuning_timeout_ms
                              ? "PID test timed out"
                              : "PID test finished");
   pros::lcd::print(1, "X: %.2f Y: %.2f", result.x, result.y);
-  pros::lcd::print(2, "Heading: %.2f deg", result.theta);
-  // if (autonomous_selector == 0) {
-  //   // run autonomous when team goal is left
-  //   // pros::delay(300);
-  //   // chassis.arcade(50,0); // go forward
-  //   // pros::delay(500);
-  //   // chassis.arcade(0,0); // stop
-  //   // pros::delay(300);
-  //   // pros::delay(300);
-  //   // pros::delay(300);
-  //   // chassis.arcade(-50,0); // go back
-  //   // pros::delay(700);
-  //   // chassis.arcade(0,0); // stop
-  //   // // spin intake roller
-  //   // intake_motor.move(70); // intake roller spin
-  //   // pros::delay(800);
-  //   // intake_motor.move(0); // intake roller stop
-  //   // pros::delay(300);
-  //   // pros::delay(300);
-  //   // cascade_motor.move_absolute(200, 100); // cascade up
-  //   // cascade_motor2.move_absolute(200, 100); // cascade up
-  //   // pros::delay(700);
-  //   // chassis.arcade(50,0); // go forward
-  //   // pros::delay(800);
-  //   // chassis.arcade(0,0); // stop
-  //   // pros::delay(300);
-  //   // pros::delay(300);
-  //   // chassis.setPose(-23.55,-55.15,0);
-  //   // pros::delay(300);
-  //   // cascade_motor.move_absolute(0, 100); // cascade down
-  //   // cascade_motor2.move_absolute(0, 100); // cascade down
-  //   // pros::delay(700);
-  //   // chassis.moveToPoint(0,-65,1500); // move to toggle, activating it once
-  //   // chassis.waitUntilDone();
-  //   // chassis.turnToHeading(0,1000); // turn to face front
-  //   // chassis.moveToPoint(0,-60,1000); // move forward
-  //   // chassis.moveToPoint(0,-68,1000); // move back, toggling toggle
-  //   chassis.setPose(0, -75, 0);
-  //   chassis.moveToPose(-23.55, -66, 270, 1500);
-
-  // } else if (autonomous_selector == 1) {
-  //   // run autonomous when team goal is right
-  //   // pros::delay(300);
-  //   // chassis.arcade(50,0); // go forward
-  //   // pros::delay(500);
-  //   // chassis.arcade(0,0); // stop
-  //   // pros::delay(300);
-  //   // pros::delay(300);
-  //   // pros::delay(300);
-  //   // chassis.arcade(-50,0); // go back
-  //   // pros::delay(700);
-  //   // chassis.arcade(0,0); // stop
-  //   // // spin intake roller
-  //   // intake_motor.move(70); // intake roller spin
-  //   // pros::delay(800);
-  //   // intake_motor.move(0); // intake roller stop
-  //   // pros::delay(300);
-  //   // pros::delay(300);
-  //   // cascade_motor.move_absolute(200, 100); // cascade up
-  //   // cascade_motor2.move_absolute(200, 100); // cascade up
-  //   // pros::delay(700);
-  //   // chassis.arcade(50,0); // go forward
-  //   // pros::delay(800);
-  //   // chassis.arcade(0,0); // stop
-  //   // pros::delay(300);
-  //   // pros::delay(300);
-  //   // chassis.setPose(23.55,-55.15,0);
-  //   // pros::delay(300);
-  //   // cascade_motor.move_absolute(0, 100); // cascade down
-  //   // cascade_motor2.move_absolute(0, 100); // cascade down
-  //   // pros::delay(700);
-  //   // chassis.moveToPoint(0,-65,1500); // move to toggle, activating it once
-  //   // chassis.waitUntilDone();
-  //   // chassis.turnToHeading(0,1000); // turn to face front
-  //   // chassis.moveToPoint(0,-60,1000); // move forward
-  //   // chassis.moveToPoint(0,-68,1000); // move back, toggling toggle
-  // } else if (autonomous_selector == 2) {
-  //   // run autonomous skills code
-  //   // pros::delay(300);
-  //   // chassis.arcade(50,0); // go forward
-  //   // pros::delay(500);
-  //   // chassis.arcade(0,0); // stop
-  //   // pros::delay(300);
-  //   // pros::delay(300);
-  //   // pros::delay(300);
-  //   // chassis.arcade(-50,0); // go back
-  //   // pros::delay(700);
-  //   // chassis.arcade(0,0); // stop
-  //   // // spin intake roller
-  //   // intake_motor.move(70); // intake roller spin
-  //   // pros::delay(800);
-  //   // intake_motor.move(0); // intake roller stop
-  //   // pros::delay(300);
-  //   // pros::delay(300);
-  //   // cascade_motor.move_absolute(200, 100); // cascade up
-  //   // cascade_motor2.move_absolute(200, 100); // cascade up
-  //   // pros::delay(700);
-  //   // chassis.arcade(50,0); // go forward
-  //   // pros::delay(800);
-  //   // chassis.arcade(0,0); // stop
-  //   // pros::delay(300);
-  //   // pros::delay(300);
-  //   // chassis.setPose(-23.55,-55.15,0);
-  //   // pros::delay(300);
-  //   // cascade_motor.move_absolute(0, 100); // cascade down
-  //   // cascade_motor2.move_absolute(0, 100); // cascade down
-  //   // pros::delay(700);
-  //   // chassis.moveToPoint(0,-65,1500); // move to toggle, activating it once
-  //   // chassis.waitUntilDone();
-  //   // chassis.turnToHeading(0,1000); // turn to face front
-  //   // chassis.moveToPoint(0,-60,1000); // move forward
-  //   // chassis.moveToPoint(0,-68,1000); // move back, toggling toggle
-  // } else {
-  //   // run manual skills code
-  //   // uh why would you do anything in here its manual are we serious rn
-  // }
+  pros::lcd::print(2, "Heading: %.2f deg", result.theta); //results
+  std::printf("kP: %.2f kI: %.2f kD: %.2f result: %.2f\n", tuning_settings(autonomous_selector).kP,
+              tuning_settings(autonomous_selector).kI,
+              tuning_settings(autonomous_selector).kD,
+              autonomous_selector < 2 ? result.x : result.theta); // prints nessesary info in the terminal so we can copy/paste it in sheet (requires pc to be connected to brain)
 }
 /**
  * Runs the operator control code. This function will be started in its own task
@@ -399,37 +273,85 @@ void opcontrol() {
   chassis.cancelAllMotions();
   chassis.arcade(0, 0);
 
-  int screen_ticks = 0;
+  int screen_ticks = 0; //so that we don't print unnessesary info every 20ms
   while (true) {
     if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_B)) {
       selected_gain = (selected_gain + 1) % 3;
-      screen_ticks = 0;
+      screen_ticks = 0; // change selected gain
     }
-    const bool increase =
-        master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_Y);
-    const bool decrease =
-        master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_A);
-    const bool increase_large =
-        master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_RIGHT);
-    const bool decrease_large =
-        master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_LEFT);
-    if (increase || decrease || increase_large || decrease_large) {
-      auto &settings = tuning_settings(autonomous_selector);
-      float *gain = selected_gain == 0   ? &settings.kP
-                    : selected_gain == 1 ? &settings.kI
-                                         : &settings.kD;
-      const float step = selected_gain == 1 ? 0.01f : 0.1f;
-      const float change = step * ((increase ? 1 : 0) - (decrease ? 1 : 0) +
-                                   (increase_large ? 10 : 0) -
-                                   (decrease_large ? 10 : 0));
-      *gain = std::fmax(0.0f, std::round((*gain + change) / step) * step);
-      screen_ticks = 0;
+    // const bool increase =
+    //     master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_Y);
+    // const bool decrease =
+    //     master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_A);
+    // const bool increase_large =
+    //     master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_RIGHT);
+    // const bool decrease_large =
+    //     master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_LEFT);
+    // if (increase || decrease || increase_large || decrease_large) {
+    //   auto &settings = tuning_settings(autonomous_selector);
+    //   float *gain = selected_gain == 0   ? &settings.kP
+    //                 : selected_gain == 1 ? &settings.kI
+    //                                      : &settings.kD;
+    //   const float step = selected_gain == 1 ? 0.01f : 0.1f;
+    //   const float change = step * ((increase ? 1 : 0) - (decrease ? 1 : 0) +
+    //                                (increase_large ? 10 : 0) -
+    //                                (decrease_large ? 10 : 0));
+    //   *gain = std::fmax(0.0f, std::round((*gain + change) / step) * step);
+    //   screen_ticks = 0;
+    // }
+    if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_Y)){ //small increase
+      if(autonomous_selector < 2){
+        if(selected_gain == 0) lateral_controller.kP += 0.1;
+        else if(selected_gain == 1) lateral_controller.kI += 0.01;
+        else lateral_controller.kD += 0.1;
+      }
+      else{
+        if(selected_gain == 0) angular_controller.kP += 0.1;
+        else if(selected_gain == 1) angular_controller.kI += 0.01;
+        else angular_controller.kD += 0.1;
+      }
+    }
+    else if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_A)){ //small decrease
+      if(autonomous_selector < 2){
+        if(selected_gain == 0) lateral_controller.kP -= 0.1;
+        else if(selected_gain == 1) lateral_controller.kI -= 0.01;
+        else lateral_controller.kD -= 0.1;
+      }
+      else{
+        if(selected_gain == 0) angular_controller.kP -= 0.1;
+        else if(selected_gain == 1) angular_controller.kI -= 0.01;
+        else angular_controller.kD -= 0.1;
+      }
+    }
+    else if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_RIGHT)){ //large increase
+      if(autonomous_selector < 2){
+        if(selected_gain == 0) lateral_controller.kP += 1;
+        else if(selected_gain == 1) lateral_controller.kI += 0.1;
+        else lateral_controller.kD += 1;
+      }
+      else{
+        if(selected_gain == 0) angular_controller.kP += 1;
+        else if(selected_gain == 1) angular_controller.kI += 0.1;
+        else angular_controller.kD += 1;
+      }
+    }
+    else if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_LEFT)){ //large decrease
+      if(autonomous_selector < 2){
+        if(selected_gain == 0) lateral_controller.kP -= 1;
+        else if(selected_gain == 1) lateral_controller.kI -= 0.1;
+        else lateral_controller.kD -= 1;
+      }
+      else{
+        if(selected_gain == 0) angular_controller.kP -= 1;
+        else if(selected_gain == 1) angular_controller.kI -= 0.1;
+        else angular_controller.kD -= 1;
+      }
     }
     // X runs the selected test only without a field controller connected.
     if (!pros::competition::is_connected() &&
         master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_X)) {
       chassis.arcade(0, 0);
-      autonomous();
+      autonomous(); // do PID test
       pros::delay(
           2000); // Keep the result visible before driver display resumes.
       screen_ticks = 0;
