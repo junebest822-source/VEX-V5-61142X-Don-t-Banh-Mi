@@ -18,9 +18,9 @@ lemlib::TrackingWheel tracking_wheel(&rotation_sensor, lemlib::Omniwheel::NEW_2,
 lemlib::OdomSensors sensors(&tracking_wheel, nullptr, nullptr, nullptr, &imu);
 // lateral PID controller
 lemlib::ControllerSettings
-    lateral_controller(10,  // proportional gain (kP)
-                       0,   // integral gain (kI)
-                       3,   // derivative gain (kD)
+    lateral_controller(12,  // proportional gain (kP)
+                       0.02,   // integral gain (kI)
+                       25,   // derivative gain (kD)
                        3,   // anti windup
                        1,   // smfall error range, in inches
                        100, // small error range timeout, in milliseconds
@@ -29,7 +29,7 @@ lemlib::ControllerSettings
                        20   // maximum acceleration (slew)
     );
 
-// angular motion controller
+// angular motion controller 
 lemlib::ControllerSettings
     angular_controller(2,   // proportional gain (kP)
                        0,   // integral gain (kI)
@@ -71,19 +71,13 @@ double top_sensor_distance_error = 14.5 / 2 + 0.875;
 double right_sensor_distance_error = 13.5 / 2 + 0.875;
 double bottom_sensor_distance_error = 14.5 / 2 + 0.875;
 // the pneuneuneumatics
-pros::adi::Pneumatics
-    claw_piston('B', true); // piston that makes claw open and close, claw is
-                            // closed when piston is extended
-int claw_piston_state = 1;  // 1 is closed, 0 is open; starts retracted
-// pros::adi::Pneumatics intake_piston('H', false); // piston for the intake
-// int intake_piston_state = 0; // 1 is extended, 0 is retracted
-pros::adi::Pneumatics
-    claw_piston2('A', false); // piston that makes the claw go up and down
-int claw_piston2_state = 0;   // 1 is extended, 0 is retracted
+// none thus far
 // the motors for cascade and intake
 pros::Motor cascade_motor(15);  // motor for cascade
 pros::Motor cascade_motor2(12); // motor for cascade
 pros::Motor intake_motor(2);    // motor for intake
+pros::Motor claw_motor(1); // motor for ratchet claw
+pros::Motor claw_motor2(3); // motor for ratchet claw (but like the part that lifts the claw you know)
 /**
  * A callback function for LLEMU's right and left button.
  * It is for changing the autonomous section
@@ -235,9 +229,9 @@ void autonomous() {
     // chassis.moveToPoint(0,-68,1000); // move back, toggling toggle
     chassis.setPose(0, -75, 0);
     chassis.moveToPose(-23.55, -66, 270, 1500);
-    claw_piston.toggle();
+    // claw_piston.toggle();
     pros::delay(600);
-    claw_piston2.toggle();
+    // claw_piston2.toggle();
     pros::delay(600);
 
   } else if (autonomous_selector == 1) {
@@ -410,15 +404,30 @@ void opcontrol() {
     }
     intake_motor.move(intake_power);
 
+    int claw_power = 0;
+    if(master.get_digital(pros::E_CONTROLLER_DIGITAL_X)){
+      claw_power = 127;
+    } else if(master.get_digital(pros::E_CONTROLLER_DIGITAL_B)){
+      claw_power = -127;
+    }
+    claw_motor.move(claw_power);
+
+    int claw2_power = 0;
+    if(master.get_digital(pros::E_CONTROLLER_DIGITAL_A)){
+      claw2_power = 127;
+    } else if(master.get_digital(pros::E_CONTROLLER_DIGITAL_Y)){
+      claw2_power = -127;
+    }
+    claw_motor2.move(claw2_power);
     // Toggle from the pneumatic's commanded state, including after autonomous.
-    if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_B)) {
-      claw_piston.toggle();
-      claw_piston_state = claw_piston.is_extended();
-    }
-    if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_A)) {
-      claw_piston2.toggle();
-      claw_piston2_state = claw_piston2.is_extended();
-    }
+    // if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_B)) {
+    //   claw_piston.toggle();
+    //   claw_piston_state = claw_piston.is_extended();
+    // }
+    // if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_A)) {
+    //   claw_piston2.toggle();
+    //   claw_piston2_state = claw_piston2.is_extended();
+    // }
 
     // Show that driver control is running and receiving joystick values.
     if (screen_ticks == 0) {
@@ -426,8 +435,7 @@ void opcontrol() {
                        master.is_connected() ? "connected" : "disconnected");
       pros::lcd::print(1, "LY: %4d RX: %4d", throttle, turn);
       pros::lcd::print(
-          2, "Driver running: %lu s",
-          static_cast<unsigned long>((pros::millis() - driver_start) / 1000));
+          2, "Driver running: %lld s", (pros::millis() - driver_start));
     }
     screen_ticks = (screen_ticks + 1) % 10;
     pros::delay(20);
