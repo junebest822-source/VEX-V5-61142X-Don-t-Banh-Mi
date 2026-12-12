@@ -214,6 +214,13 @@ void autonomous() { // currently being used to test PID test
     pros::lcd::clear_line(2);
     return;
   } //failsafe for if the user sets all the gains to 0, which would defeat the purpose
+  if (autonomous_selector >= 2 && angular_controller.kP == 0 &&
+    angular_controller.kI == 0 && angular_controller.kD == 0) {
+    pros::lcd::set_text(0, "Drive PID gains are zero");
+    pros::lcd::set_text(1, "Set angular kP to test");
+    pros::lcd::clear_line(2);
+    return;
+  } //failsafe for if the user sets all the gains to 0, which would defeat the purpose
   if (autonomous_selector < 2) { //remake the PIDs, as they stay static after first defined (this part pmo so much)
     chassis.lateralPID.~PID();
     new (&chassis.lateralPID) lemlib::PID(lateral_controller.kP,
