@@ -286,26 +286,6 @@ void opcontrol() {
       selected_gain = (selected_gain + 1) % 3;
       screen_ticks = 0; // change selected gain
     }
-    // const bool increase =
-    //     master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_Y);
-    // const bool decrease =
-    //     master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_A);
-    // const bool increase_large =
-    //     master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_RIGHT);
-    // const bool decrease_large =
-    //     master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_LEFT);
-    // if (increase || decrease || increase_large || decrease_large) {
-    //   auto &settings = tuning_settings(autonomous_selector);
-    //   float *gain = selected_gain == 0   ? &settings.kP
-    //                 : selected_gain == 1 ? &settings.kI
-    //                                      : &settings.kD;
-    //   const float step = selected_gain == 1 ? 0.01f : 0.1f;
-    //   const float change = step * ((increase ? 1 : 0) - (decrease ? 1 : 0) +
-    //                                (increase_large ? 10 : 0) -
-    //                                (decrease_large ? 10 : 0));
-    //   *gain = std::fmax(0.0f, std::round((*gain + change) / step) * step);
-    //   screen_ticks = 0;
-    // }
     if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_Y)){ //small increase
       if(autonomous_selector < 2){
         if(selected_gain == 0) lateral_controller.kP += 0.1;
