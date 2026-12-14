@@ -171,184 +171,16 @@ void competition_initialize() {}
 void autonomous() {
   pros::lcd::set_text(0, "AUTONOMOUS running");
   if (autonomous_selector == 0) {
-    // run autonomous when team goal is left
-    // claw_piston.extend(); // claw up + close
-    // claw_piston_state = 1;
-    // pros::delay(300);
-    // chassis.arcade(50,0); // go forward
-    // pros::delay(500);
-    // chassis.arcade(0,0); // stop
-    // claw_piston2.extend(); // claw up
-    // claw_piston2_state = 1;
-    // pros::delay(300);
-    // claw_piston.retract(); // claw open
-    // claw_piston_state = 0;
-    // pros::delay(300);
-    // claw_piston2.retract(); // claw down
-    // claw_piston2_state = 0;
-    // pros::delay(300);
-    // intake_piston.extend(); // intake open
-    // intake_piston_state = 1;
-    // chassis.arcade(-50,0); // go back
-    // pros::delay(700);
-    // chassis.arcade(0,0); // stop
-    // // spin intake roller
-    // intake_motor.move(70); // intake roller spin
-    // pros::delay(800);
-    // intake_motor.move(0); // intake roller stop
-    // // intake_piston.retract(); // intake close
-    // // intake_piston_state = 0;
-    // pros::delay(300);
-    // claw_piston.extend(); // claw close
-    // claw_piston_state = 1;
-    // pros::delay(300);
-    // cascade_motor.move_absolute(200, 100); // cascade up
-    // cascade_motor2.move_absolute(200, 100); // cascade up
-    // pros::delay(700);
-    // chassis.arcade(50,0); // go forward
-    // pros::delay(800);
-    // chassis.arcade(0,0); // stop
-    // // cascade up claw open (again)
-    // claw_piston2.extend(); // claw up
-    // claw_piston2_state = 1;
-    // pros::delay(300);
-    // claw_piston.retract(); // claw open
-    // claw_piston_state = 0;
-    // pros::delay(300);
-    // chassis.setPose(-23.55,-55.15,0);
-    // claw_piston2.retract(); // claw down
-    // claw_piston2_state = 0;
-    // pros::delay(300);
-    // cascade_motor.move_absolute(0, 100); // cascade down
-    // cascade_motor2.move_absolute(0, 100); // cascade down
-    // pros::delay(700);
-    // chassis.moveToPoint(0,-65,1500); // move to toggle, activating it once
-    // chassis.waitUntilDone();
-    // chassis.turnToHeading(0,1000); // turn to face front
-    // chassis.moveToPoint(0,-60,1000); // move forward
-    // chassis.moveToPoint(0,-68,1000); // move back, toggling toggle
-    chassis.setPose(0, -75, 0);
-    chassis.moveToPose(-23.55, -66, 270, 1500);
-    // claw_piston.toggle();
-    pros::delay(600);
-    // claw_piston2.toggle();
-    pros::delay(600);
+    // run autonomous code when team goal is left
 
-  } else if (autonomous_selector == 1) {
-    // run autonomous when team goal is right
-    // claw_piston.extend(); // claw up + close
-    // claw_piston_state = 1;
-    // pros::delay(300);
-    // chassis.arcade(50,0); // go forward
-    // pros::delay(500);
-    // chassis.arcade(0,0); // stop
-    // claw_piston2.extend(); // claw up
-    // claw_piston2_state = 1;
-    // pros::delay(300);
-    // claw_piston.retract(); // claw open
-    // claw_piston_state = 0;
-    // pros::delay(300);
-    // claw_piston2.retract(); // claw down
-    // claw_piston2_state = 0;
-    // pros::delay(300);
-    // // intake_piston.extend(); // intake open
-    // // intake_piston_state = 1;
-    // chassis.arcade(-50,0); // go back
-    // pros::delay(700);
-    // chassis.arcade(0,0); // stop
-    // // spin intake roller
-    // intake_motor.move(70); // intake roller spin
-    // pros::delay(800);
-    // intake_motor.move(0); // intake roller stop
-    // // intake_piston.retract(); // intake close
-    // // intake_piston_state = 0;
-    // pros::delay(300);
-    // claw_piston.extend(); // claw close
-    // claw_piston_state = 1;
-    // pros::delay(300);
-    // cascade_motor.move_absolute(200, 100); // cascade up
-    // cascade_motor2.move_absolute(200, 100); // cascade up
-    // pros::delay(700);
-    // chassis.arcade(50,0); // go forward
-    // pros::delay(800);
-    // chassis.arcade(0,0); // stop
-    // // cascade up claw open (again)
-    // claw_piston2.extend(); // claw up
-    // claw_piston2_state = 1;
-    // pros::delay(300);
-    // claw_piston.retract(); // claw open
-    // claw_piston_state = 0;
-    // pros::delay(300);
-    // chassis.setPose(23.55,-55.15,0);
-    // claw_piston2.retract(); // claw down
-    // claw_piston2_state = 0;
-    // pros::delay(300);
-    // cascade_motor.move_absolute(0, 100); // cascade down
-    // cascade_motor2.move_absolute(0, 100); // cascade down
-    // pros::delay(700);
-    // chassis.moveToPoint(0,-65,1500); // move to toggle, activating it once
-    // chassis.waitUntilDone();
-    // chassis.turnToHeading(0,1000); // turn to face front
-    // chassis.moveToPoint(0,-60,1000); // move forward
-    // chassis.moveToPoint(0,-68,1000); // move back, toggling toggle
-  } else if (autonomous_selector == 2) {
+  } 
+  else if (autonomous_selector == 1) {
+    // run autonomous code when team goal is right
+  } 
+  else if (autonomous_selector == 2) {
     // run autonomous skills code
-    // claw_piston.extend(); // claw up + close
-    // claw_piston_state = 1;
-    // pros::delay(300);
-    // chassis.arcade(50,0); // go forward
-    // pros::delay(500);
-    // chassis.arcade(0,0); // stop
-    // claw_piston2.extend(); // claw up
-    // claw_piston2_state = 1;
-    // pros::delay(300);
-    // claw_piston.retract(); // claw open
-    // claw_piston_state = 0;
-    // pros::delay(300);
-    // claw_piston2.retract(); // claw down
-    // claw_piston2_state = 0;
-    // pros::delay(300);
-    // // intake_piston.extend(); // intake open
-    // // intake_piston_state = 1;
-    // chassis.arcade(-50,0); // go back
-    // pros::delay(700);
-    // chassis.arcade(0,0); // stop
-    // // spin intake roller
-    // intake_motor.move(70); // intake roller spin
-    // pros::delay(800);
-    // intake_motor.move(0); // intake roller stop
-    // // intake_piston.retract(); // intake close
-    // // intake_piston_state = 0;
-    // pros::delay(300);
-    // claw_piston.extend(); // claw close
-    // claw_piston_state = 1;
-    // pros::delay(300);
-    // cascade_motor.move_absolute(200, 100); // cascade up
-    // cascade_motor2.move_absolute(200, 100); // cascade up
-    // pros::delay(700);
-    // chassis.arcade(50,0); // go forward
-    // pros::delay(800);
-    // chassis.arcade(0,0); // stop
-    // // cascade up claw open (again)
-    // claw_piston2.extend(); // claw up
-    // claw_piston2_state = 1;
-    // pros::delay(300);
-    // claw_piston.retract(); // claw open
-    // claw_piston_state = 0;
-    // pros::delay(300);
-    // chassis.setPose(-23.55,-55.15,0);
-    // claw_piston2.retract(); // claw down
-    // claw_piston2_state = 0;
-    // pros::delay(300);
-    // cascade_motor.move_absolute(0, 100); // cascade down
-    // cascade_motor2.move_absolute(0, 100); // cascade down
-    // pros::delay(700);
-    // chassis.moveToPoint(0,-65,1500); // move to toggle, activating it once
-    // chassis.waitUntilDone();
-    // chassis.turnToHeading(0,1000); // turn to face front
-    // chassis.moveToPoint(0,-60,1000); // move forward
-    // chassis.moveToPoint(0,-68,1000); // move back, toggling toggle
-  } else {
+  } 
+  else {
     // run manual skills code
     // uh why would you do anything in here its manual are we serious rn
   }
@@ -402,7 +234,11 @@ void opcontrol() {
     } else if (master.get_digital(pros::E_CONTROLLER_DIGITAL_L2)) {
       intake_power = -127;
     }
-    intake_motor.move(intake_power);
+    if (intake_power == 0) {
+      intake_motor.brake();
+    } else {
+      intake_motor.move(intake_power);
+    }
 
     int claw_power = 0;
     if(master.get_digital(pros::E_CONTROLLER_DIGITAL_X)){
@@ -410,7 +246,11 @@ void opcontrol() {
     } else if(master.get_digital(pros::E_CONTROLLER_DIGITAL_B)){
       claw_power = -127;
     }
-    claw_motor.move(claw_power);
+    if(claw_power == 0) {
+      claw_motor.brake();
+    } else {
+      claw_motor.move(claw_power);
+    }
 
     int claw2_power = 0;
     if(master.get_digital(pros::E_CONTROLLER_DIGITAL_A)){
@@ -418,7 +258,11 @@ void opcontrol() {
     } else if(master.get_digital(pros::E_CONTROLLER_DIGITAL_Y)){
       claw2_power = -127;
     }
-    claw_motor2.move(claw2_power);
+    if(claw2_power == 0) {
+      claw_motor2.brake();
+    } else {
+      claw_motor2.move(claw2_power);
+    }
     // Toggle from the pneumatic's commanded state, including after autonomous.
     // if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_B)) {
     //   claw_piston.toggle();
