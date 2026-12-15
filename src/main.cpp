@@ -12,10 +12,14 @@ pros::MotorGroup right_mg(
 lemlib::Drivetrain drivetrain(&left_mg, &right_mg, 13.5,
                               lemlib::Omniwheel::NEW_325, 100, 2);
 pros::Imu imu(11);
-pros::Rotation rotation_sensor(5);
-lemlib::TrackingWheel tracking_wheel(&rotation_sensor, lemlib::Omniwheel::NEW_2,
+pros::Rotation vertical_rotation_sensor(5);
+pros::Rotation horizontal_rotation_sensor(6);
+lemlib::TrackingWheel vertical_tracking_wheel(&vertical_rotation_sensor, lemlib::Omniwheel::NEW_2,
                                      -0.5);
-lemlib::OdomSensors sensors(&tracking_wheel, nullptr, nullptr, nullptr, &imu);
+lemlib::TrackingWheel horizontal_tracking_wheel(&horizontal_rotation_sensor, lemlib::Omniwheel::NEW_2,
+                                     -0.5);
+lemlib::OdomSensors sensors(&vertical_tracking_wheel, nullptr, &horizontal_tracking_wheel, nullptr, &imu);
+pros::Rotation claw_rotation_sensor(4); // the claw needs the rotation sensor cause we need to see if it is 90 degrees or not
 // lateral PID controller
 lemlib::ControllerSettings
     lateral_controller(12,  // proportional gain (kP)
@@ -66,12 +70,9 @@ pros::Distance right_distance_sensor();
 pros::Distance bottom_distance_sensor();
 // these 4 variables are the distance between the distance sensors and the
 // rotational center of the robot, which is where we set pose
-double left_sensor_distance_error = 13.5 / 2 + 0.875;
-double top_sensor_distance_error = 14.5 / 2 + 0.875;
-double right_sensor_distance_error = 13.5 / 2 + 0.875;
-double bottom_sensor_distance_error = 14.5 / 2 + 0.875;
 // the pneuneuneumatics
 // none thus far
+// none for the nationals bot
 // the motors for cascade and intake
 pros::Motor cascade_motor(15);  // motor for cascade
 pros::Motor cascade_motor2(12); // motor for cascade
@@ -117,6 +118,9 @@ void initialize() {
   intake_motor.set_gearing(pros::MotorGearset::blue);    // set intake
   cascade_motor.set_gearing(pros::MotorGearset::green);  // set cascade
   cascade_motor2.set_gearing(pros::MotorGearset::green); // set cascade
+  claw_motor.set_gearing(pros::MotorGearset::green);  // set claw
+  claw_motor2.set_gearing(pros::MotorGearset::green); // set claw
+  claw_rotation_sensor.reset_position(); // reset the claw rotation sensor
   // the default rate is 50. however, if you need to change the rate, you
   // can do the following.
   // lemlib::bufferedStdout().setRate(...);
@@ -172,7 +176,7 @@ void autonomous() {
   pros::lcd::set_text(0, "AUTONOMOUS running");
   if (autonomous_selector == 0) {
     // run autonomous code when team goal is left
-
+    
   } 
   else if (autonomous_selector == 1) {
     // run autonomous code when team goal is right
@@ -263,16 +267,6 @@ void opcontrol() {
     } else {
       claw_motor2.move(claw2_power);
     }
-    // Toggle from the pneumatic's commanded state, including after autonomous.
-    // if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_B)) {
-    //   claw_piston.toggle();
-    //   claw_piston_state = claw_piston.is_extended();
-    // }
-    // if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_A)) {
-    //   claw_piston2.toggle();
-    //   claw_piston2_state = claw_piston2.is_extended();
-    // }
-
     // Show that driver control is running and receiving joystick values.
     if (screen_ticks == 0) {
       pros::lcd::print(0, "Driver: controller %s",
