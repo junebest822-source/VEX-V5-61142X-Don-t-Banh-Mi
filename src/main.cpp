@@ -17,7 +17,7 @@ pros::Rotation horizontal_rotation_sensor(6);
 lemlib::TrackingWheel vertical_tracking_wheel(&vertical_rotation_sensor, lemlib::Omniwheel::NEW_2,
                                      -0.5);
 lemlib::TrackingWheel horizontal_tracking_wheel(&horizontal_rotation_sensor, lemlib::Omniwheel::NEW_2,
-                                     -0.5);
+                                     0);
 lemlib::OdomSensors sensors(&vertical_tracking_wheel, nullptr, &horizontal_tracking_wheel, nullptr, &imu);
 pros::Rotation claw_rotation_sensor(4); // the claw needs the rotation sensor cause we need to see if it is 90 degrees or not
 // lateral PID controller
@@ -121,6 +121,7 @@ void initialize() {
   claw_motor.set_gearing(pros::MotorGearset::green);  // set claw
   claw_motor2.set_gearing(pros::MotorGearset::green); // set claw
   claw_rotation_sensor.reset_position(); // reset the claw rotation sensor
+  chassis.setPose(0, 0, 0); // set the pose of the robot to 0, 0, 0
   // the default rate is 50. however, if you need to change the rate, you
   // can do the following.
   // lemlib::bufferedStdout().setRate(...);
@@ -176,7 +177,15 @@ void autonomous() {
   pros::lcd::set_text(0, "AUTONOMOUS running");
   if (autonomous_selector == 0) {
     // run autonomous code when team goal is left
-    
+    /*
+    game plan
+    step 1: change toggle
+    step 2: go to team goal, score the preload
+    step 3: you know the cones that are stood up, on the line? go get them, score them on the team goal
+    step 4: there's two cones on the line, score the other one
+    step 5: go to the cone thats with 2 empty pins, get that one, score it on the team goal
+    done ! ! !
+    */
   } 
   else if (autonomous_selector == 1) {
     // run autonomous code when team goal is right
