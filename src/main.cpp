@@ -124,6 +124,7 @@ void initialize() {
 
   claw_motor.set_gearing(pros::MotorGearset::green);  // set claw
   claw_motor2.set_gearing(pros::MotorGearset::green); // set claw
+  claw_motor2.set_reversed(true);
   claw_rotation_sensor.reset_position(); // reset the claw rotation sensor
 
   chassis.setPose(0, 0, 0); // set the pose of the robot to 0, 0, 0
@@ -193,7 +194,17 @@ void autonomous() {
     */
     intake_motor.move_relative(100,100); // change toggle (i have no clue if this will work :sob:)
     chassis.moveToPoint(0,20,100);
+    chassis.waitUntilDone();
     chassis.turnToHeading(-90,100);
+    chassis.waitUntilDone();
+    claw_motor2.move_relative(90,100); // open claw
+    chassis.moveToPoint(-20,20,100);
+    chassis.waitUntilDone();
+    if(abs(claw_rotation_sensor.get_position() - 90) > 3) {
+      claw_motor2.move_relative(90-claw_rotation_sensor.get_position(),100);
+    }
+    claw_motor.move(-127); // outtake
+    pros::delay(300);
     
   } 
   else if (autonomous_selector == 1) {
