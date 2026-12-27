@@ -65,10 +65,8 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller,
                         sensors, &throttle_curve, &steer_curve);
 
 pros::Distance left_distance_sensor();
-pros::Distance top_distance_sensor();
-pros::Distance right_distance_sensor();
-pros::Distance bottom_distance_sensor();
-// these 4 variables are the distance between the distance sensors and the
+pros::Distance top_distance_sensor(); 
+// these 2 variables are distance sensor (we don't have 4 :( )
 // rotational center of the robot, which is where we set pose
 // the pneuneuneumatics
 // none thus far
@@ -76,7 +74,7 @@ pros::Distance bottom_distance_sensor();
 // the motors for cascade and intake
 pros::Motor cascade_motor(15);  // motor for cascade
 pros::Motor cascade_motor2(12); // motor for cascade
-pros::Motor intake_motor(2);    // motor for intake
+pros::Motor intake_motor(2);    // motor for intake (and for toggle)
 pros::Motor claw_motor(1); // motor for ratchet claw
 pros::Motor claw_motor2(3); // motor for ratchet claw (but like the part that lifts the claw you know)
 /**
@@ -84,7 +82,7 @@ pros::Motor claw_motor2(3); // motor for ratchet claw (but like the part that li
  * It is for changing the autonomous section
  */
 int autonomous_selector = 0;
-
+int cone_height = 100; // currently a dummy value, change with test
 void on_right_button() {
   autonomous_selector++;
   if (autonomous_selector > 3) {
@@ -115,12 +113,19 @@ void initialize() {
   cascade_motor2.set_reversed(true); // reverse cascade motor 2
   cascade_motor.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
   cascade_motor2.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+
+  cascade_motor.tare_position(); // reset cascade motor position
+  cascade_motor2.tare_position(); // reset cascade motor 2 position
+
   intake_motor.set_gearing(pros::MotorGearset::blue);    // set intake
+
   cascade_motor.set_gearing(pros::MotorGearset::green);  // set cascade
   cascade_motor2.set_gearing(pros::MotorGearset::green); // set cascade
+
   claw_motor.set_gearing(pros::MotorGearset::green);  // set claw
   claw_motor2.set_gearing(pros::MotorGearset::green); // set claw
   claw_rotation_sensor.reset_position(); // reset the claw rotation sensor
+
   chassis.setPose(0, 0, 0); // set the pose of the robot to 0, 0, 0
   // the default rate is 50. however, if you need to change the rate, you
   // can do the following.
@@ -132,15 +137,15 @@ void initialize() {
   // works, refer to the fmtlib docs
 
   // thread to for brain screen and position logging
-  // pros::Task screenTask([&]() {
-  //     while (true) {
-  //         // print robot location to the brain screen
-  //         pros::lcd::print(0, "X: %f", chassis.getPose().x); // x
-  //         pros::lcd::print(1, "Y: %f", chassis.getPose().y); // y
-  //         pros::lcd::print(2, "Theta: %f", chassis.getPose().theta); //
-  //         heading pros::delay(500);
-  //     }
-  // });
+  pros::Task screenTask([&]() {
+      while (true) {
+          // print robot location to the brain screen
+          pros::lcd::print(0, "X: %f", chassis.getPose().x); // x
+          pros::lcd::print(1, "Y: %f", chassis.getPose().y); // y
+          pros::lcd::print(2, "Theta: %f", chassis.getPose().theta); //
+          pros::delay(500);
+      }
+  });
 }
 
 /**
@@ -186,6 +191,10 @@ void autonomous() {
     step 5: go to the cone thats with 2 empty pins, get that one, score it on the team goal
     done ! ! !
     */
+    intake_motor.move_relative(100,100); // change toggle (i have no clue if this will work :sob:)
+    chassis.moveToPoint(0,20,100);
+    chassis.turnToHeading(-90,100);
+    
   } 
   else if (autonomous_selector == 1) {
     // run autonomous code when team goal is right
@@ -225,38 +234,45 @@ void opcontrol() {
     const int turn = master.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_X);
     chassis.arcade(throttle, turn);
 
-    // Hold R1 to raise the cascade; hold L1 to lower it.
-    int cascade_power = 0;
-    if (master.get_digital(pros::E_CONTROLLER_DIGITAL_R1)) {
-      cascade_power = 127;
-    } else if (master.get_digital(pros::E_CONTROLLER_DIGITAL_L1)) {
-      cascade_power = -127;
-    }
-    if (cascade_power == 0) {
-      cascade_motor.brake();
-      cascade_motor2.brake();
-    } else {
-      cascade_motor.move(cascade_power);
-      cascade_motor2.move(cascade_power);
-    }
 
     // Hold R2 to intake; hold L2 to outtake.
     int intake_power = 0;
     if (master.get_digital(pros::E_CONTROLLER_DIGITAL_R2)) {
       intake_power = 127;
-    } else if (master.get_digital(pros::E_CONTROLLER_DIGITAL_L2)) {
+    } 
+    else if (master.get_digital(pros::E_CONTROLLER_DIGITAL_L2)) {
       intake_power = -127;
     }
     if (intake_power == 0) {
       intake_motor.brake();
-    } else {
+    } 
+    else {
       intake_motor.move(intake_power);
+    } // intake also for toggle (toggle might not work counterclockwise though)
+
+    //R1 to move up, L1 to move down
+    int cascade_power = 0;
+    if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_R1)) {
+      cascade_power++;
+    } 
+    if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L1)) {
+      cascade_power--;
     }
+    if (cascade_power <= 0) {
+      cascade_power = 0; // too small -> might move too low
+    } 
+    else if (cascade_power >= 5){
+      cascade_power = 4; // too large -> might move too high (max 5 cones we can't stack more)
+    }
+    cascade_motor.move_absolute(cascade_power*cone_height, 100);
+    cascade_motor2.move_absolute(cascade_power*cone_height, 100);
+
 
     int claw_power = 0;
     if(master.get_digital(pros::E_CONTROLLER_DIGITAL_X)){
       claw_power = 127;
-    } else if(master.get_digital(pros::E_CONTROLLER_DIGITAL_B)){
+    } 
+    else if(master.get_digital(pros::E_CONTROLLER_DIGITAL_B)){
       claw_power = -127;
     }
     if(claw_power == 0) {
