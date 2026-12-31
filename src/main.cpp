@@ -1,6 +1,7 @@
 #include "main.h"
 #include "lemlib/api.hpp"
 #include "pros/llemu.hpp"
+#include <cmath>
 // some like config stuff that will be useful trust
 pros::Controller master(pros::E_CONTROLLER_MASTER);
 pros::MotorGroup
@@ -192,19 +193,77 @@ void autonomous() {
     step 5: go to the cone thats with 2 empty pins, get that one, score it on the team goal
     done ! ! !
     */
+
+    //end effector should go more down to intake standing pins, will add that later
+
     intake_motor.move_relative(100,100); // change toggle (i have no clue if this will work :sob:)
-    chassis.moveToPoint(0,20,100);
+
+    chassis.moveToPoint(0,23,100);
     chassis.waitUntilDone();
     chassis.turnToHeading(-90,100);
     chassis.waitUntilDone();
     claw_motor2.move_relative(90,100); // open claw
-    chassis.moveToPoint(-20,20,100);
-    chassis.waitUntilDone();
-    if(abs(claw_rotation_sensor.get_position() - 90) > 3) {
+    chassis.arcade(127,0);
+    pros::delay(1000);
+    chassis.arcade(0,0);
+    if(std::abs(claw_rotation_sensor.get_position() - 90) > 3) {
       claw_motor2.move_relative(90-claw_rotation_sensor.get_position(),100);
     }
-    claw_motor.move(-127); // outtake
+    claw_motor.move(-127); // move to goal
     pros::delay(300);
+
+    if(std::abs(chassis.getPose().x - 14.86) > 0.5){
+      chassis.setPose(-14.86,23,-90);
+    }
+
+    chassis.moveToPoint(-5,23,100); // move back
+    chassis.waitUntilDone();
+    // add function in which end effector goes down to height of standing pins
+    chassis.turnToPoint(-23.54,46.66,1000); // turn to cone
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-20,43,1000);
+    chassis.waitUntilDone();
+    claw_motor.move(127); // intake cone
+    pros::delay(300);
+    chassis.moveToPoint(-23.54,46.66,1000); // move to cone location (after intaking cone)
+    chassis.waitUntilDone();
+    cascade_motor.move_relative(cone_height,100); // move cascade up to score cone
+    cascade_motor2.move_relative(cone_height,100); // move cascade up to score cone
+    chassis.turnToHeading(-180,1000); // turn to goal
+    chassis.waitUntilDone();
+    chassis.arcade(127,0);
+    pros::delay(1000);
+    chassis.arcade(0,0);
+    claw_motor.move(-127); // move to goal
+    pros::delay(300);
+    if(std::abs(chassis.getPose().y - 31.5) > 0.5){
+      chassis.setPose(-23.54,31.5,-180);
+    }
+
+    chassis.moveToPoint(-23.54,40,100); // move back
+    chassis.waitUntilDone();
+    // add function in which end effector goes down to height of standing pins
+    chassis.turnToPoint(-47.1,23.11,1000); // turn to cone
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-43.6,26.6,1000);
+    chassis.waitUntilDone();
+    claw_motor.move(127); // intake cone
+    pros::delay(300);
+    chassis.moveToPoint(-47.1,23.11,1000); // move to cone location (after intaking cone)
+    chassis.waitUntilDone();
+    cascade_motor.move_relative(cone_height*2,100); // move cascade up to score cone
+    cascade_motor2.move_relative(cone_height*2,100); // move cascade up to score cone
+    chassis.turnToHeading(90,1000); // turn to goal
+    chassis.waitUntilDone();
+    chassis.arcade(127,0);
+    pros::delay(1000);
+    chassis.arcade(0,0);
+    claw_motor.move(-127); // move to goal
+    pros::delay(300);
+    if(std::abs(chassis.getPose().x - 31.84) > 0.5){
+      chassis.setPose(31.84,23.11,90);
+    }
+
     
   } 
   else if (autonomous_selector == 1) {
@@ -272,8 +331,8 @@ void opcontrol() {
     if (cascade_power <= 0) {
       cascade_power = 0; // too small -> might move too low
     } 
-    else if (cascade_power >= 5){
-      cascade_power = 4; // too large -> might move too high (max 5 cones we can't stack more)
+    else if (cascade_power >= 6){
+      cascade_power = 5; // too large -> might move too high (max 5 cones we can't stack more)
     }
     cascade_motor.move_absolute(cascade_power*cone_height, 100);
     cascade_motor2.move_absolute(cascade_power*cone_height, 100);
