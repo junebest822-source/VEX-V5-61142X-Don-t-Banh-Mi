@@ -20,7 +20,7 @@ lemlib::TrackingWheel vertical_tracking_wheel(&vertical_rotation_sensor, lemlib:
 lemlib::TrackingWheel horizontal_tracking_wheel(&horizontal_rotation_sensor, lemlib::Omniwheel::NEW_2,
                                      0);
 lemlib::OdomSensors sensors(&vertical_tracking_wheel, nullptr, &horizontal_tracking_wheel, nullptr, &imu);
-pros::Rotation claw_rotation_sensor(4); // the claw needs the rotation sensor cause we need to see if it is 90 degrees or not
+pros::Rotation ee_rotation_sensor(4); // the end effector needs the rotation sensor cause we need to see if it is 90 degrees or not
 // lateral PID controller
 lemlib::ControllerSettings
     lateral_controller(12,  // proportional gain (kP)
@@ -76,8 +76,8 @@ pros::Distance top_distance_sensor();
 pros::Motor cascade_motor(15);  // motor for cascade
 pros::Motor cascade_motor2(12); // motor for cascade
 pros::Motor intake_motor(2);    // motor for intake (and for toggle)
-pros::Motor claw_motor(1); // motor for ratchet claw
-pros::Motor claw_motor2(3); // motor for ratchet claw (but like the part that lifts the claw you know)
+pros::Motor claw_motor(1); // motor for claw
+pros::Motor ee_motor(3); // motor for end effector
 /**
  * A callback function for LLEMU's right and left button.
  * It is for changing the autonomous section
@@ -124,9 +124,9 @@ void initialize() {
   cascade_motor2.set_gearing(pros::MotorGearset::green); // set cascade
 
   claw_motor.set_gearing(pros::MotorGearset::green);  // set claw
-  claw_motor2.set_gearing(pros::MotorGearset::green); // set claw
-  claw_motor2.set_reversed(true);
-  claw_rotation_sensor.reset_position(); // reset the claw rotation sensor
+  ee_motor.set_gearing(pros::MotorGearset::green); // set end effector
+  ee_motor.set_reversed(true);
+  ee_rotation_sensor.reset_position(); // reset the ee rotation sensor
 
   chassis.setPose(0, 0, 0); // set the pose of the robot to 0, 0, 0
   // the default rate is 50. however, if you need to change the rate, you
@@ -202,17 +202,17 @@ void autonomous() {
     chassis.waitUntilDone();
     chassis.turnToHeading(-90,100);
     chassis.waitUntilDone();
-    claw_motor2.move_relative(90,100); // open claw
+    ee_motor.move_relative(90,100); // open claw
     chassis.arcade(127,0);
     pros::delay(1000);
     chassis.arcade(0,0);
-    if(std::abs(claw_rotation_sensor.get_position() - 90) > 3) {
-      claw_motor2.move_relative(90-claw_rotation_sensor.get_position(),100);
+    if(std::abs(ee_rotation_sensor.get_position() - 90) > 3) {
+      ee_motor.move_relative(90-ee_rotation_sensor.get_position(),100);
     }
     claw_motor.move(-127); // move to goal
     pros::delay(300);
 
-    if(std::abs(chassis.getPose().x - 14.86) > 0.5){
+    if(std::abs(chassis.getPose().x + 14.86) > 0.5){
       chassis.setPose(-14.86,23,-90);
     }
 
@@ -236,7 +236,7 @@ void autonomous() {
     chassis.arcade(0,0);
     claw_motor.move(-127); // move to goal
     pros::delay(300);
-    if(std::abs(chassis.getPose().y - 31.5) > 0.5){
+    if(std::abs(chassis.getPose().y + 31.5) > 0.5){
       chassis.setPose(-23.54,31.5,-180);
     }
 
@@ -260,8 +260,25 @@ void autonomous() {
     chassis.arcade(0,0);
     claw_motor.move(-127); // move to goal
     pros::delay(300);
-    if(std::abs(chassis.getPose().x - 31.84) > 0.5){
-      chassis.setPose(31.84,23.11,90);
+    if(std::abs(chassis.getPose().x + 31.84) > 0.5){
+      chassis.setPose(-31.84,23.11,90);
+    }
+
+    chassis.moveToPoint(-45,23.11,1000); // move back
+    chassis.waitUntilDone();
+    // add function in which end effector goes down to height of standing pins
+    chassis.moveToPose(-23.54,8.3,180,1000);
+    chassis.waitUntilDone();
+    claw_motor.move(127);
+    pros::delay(300);
+    cascade_motor.move_relative(cone_height*1.5,100); // move cascade up to score cone
+    cascade_motor2.move_relative(cone_height*1.5,100); // move cascade up to score cone
+    chassis.moveToPose(15.5,23.11,90,1000);
+    chassis.waitUntilDone();
+    claw_motor.move(-127); // score
+    pros::delay(300);
+    if(std::abs(chassis.getPose().x - 15.45) > 0.5){
+      chassis.setPose(15.45,23.11,90);
     }
 
     
@@ -351,16 +368,16 @@ void opcontrol() {
       claw_motor.move(claw_power);
     }
 
-    int claw2_power = 0;
+    int ee_power = 0;
     if(master.get_digital(pros::E_CONTROLLER_DIGITAL_A)){
-      claw2_power = 127;
+      ee_power = 127;
     } else if(master.get_digital(pros::E_CONTROLLER_DIGITAL_Y)){
-      claw2_power = -127;
+      ee_power = -127;
     }
-    if(claw2_power == 0) {
-      claw_motor2.brake();
+    if(ee_power == 0) {
+      ee_motor.brake();
     } else {
-      claw_motor2.move(claw2_power);
+      ee_motor.move(ee_power);
     }
     // Show that driver control is running and receiving joystick values.
     if (screen_ticks == 0) {
